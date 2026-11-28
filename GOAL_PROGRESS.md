@@ -121,4 +121,6 @@ Execution-control correction: get_goal currently reports blocked despite authori
 
 2026-11-28 owner-requested live-site follow-up. The production homepage showed the API Docs link and `/health` returned the expected JSON. GitHub Actions showed multi-hour gaps between scheduled attempts and the workflow swallowed ping failures. The review checkout removes the homepage link and makes the workflow check the HTTP status and body. Build Book Entry 30 records the evidence. The separate cron job and current Render event history remain unverified. F01 remains open.
 
+Later live probes on the same date returned healthy JSON after 48.04 seconds and 0.75 seconds. The slow response exceeded the original ping deadline. The cause still needs Render event logs.
+
 Use GitHub as live status. Add each result with commit/PR, relevant tests, observed failures and next available safe task. Do not infer approval from a pending answer. End a turn with the full goal active unless requirement-by-requirement evidence proves completion or the specified repeated-blocker threshold is met. No dates, guarantees, quotas or approval decisions are invented.
