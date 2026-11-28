@@ -59,3 +59,7 @@ IN19: after the owner's “continue” request and verified PR65 progress, get_g
 - Never paste credentials, customer records, raw medical payloads or secret values into this file.
 
 References: docs/ROADMAP.md, docs/PERFORMANCE.md, docs/decisions/0002-small-launch-hosting-proposal.md, docs/audits/2026-10-03-foundation.md. GitHub issue status is authoritative; this file records unresolved inputs.
+
+## Render keep-alive investigation — 2026-11-28
+
+The repository's GitHub Actions schedule was active but had multi-hour gaps. If the owner configured another cron job, its provider, target URL, schedule, and recent run outcomes are needed to correlate it with the latest Render slowdown. Render startup and shutdown events for the same period would show whether idle sleep or a startup error occurred. This investigation leaves the F01 hosting and budget decisions open.

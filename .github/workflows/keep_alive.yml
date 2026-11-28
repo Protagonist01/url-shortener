@@ -2,8 +2,8 @@ name: Keep Render Service Awake
 
 on:
   schedule:
-    # Runs every 10 minutes (UTC) to keep Render free tier service active
-    - cron: '*/10 * * * *'
+    # Keep the ten-minute cadence away from the start of the hour.
+    - cron: '3-53/10 * * * *'
   workflow_dispatch: # Allows manual trigger from GitHub Actions tab
 
 jobs:
@@ -13,4 +13,10 @@ jobs:
     steps:
       - name: Send HTTP request to /health
         run: |
-          curl -s -f -m 30 https://snipurl-f23p.onrender.com/health || echo "Ping failed or timed out"
+          response_file="$RUNNER_TEMP/render-health.json"
+          status=$(curl --silent --show-error --max-time 75 \
+            --output "$response_file" \
+            --write-out '%{stderr}HTTP %{http_code} after %{time_total}s\n%{stdout}%{http_code}' \
+            https://snipurl-f23p.onrender.com/health)
+          test "$status" = 200
+          jq --exit-status '.status == "ok"' "$response_file" > /dev/null
