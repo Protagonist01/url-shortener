@@ -25,6 +25,7 @@ A journal of the real reasoning behind this build: decisions, options rejected, 
 - [Entry 21 — Sequential sprints advance on evidence](#entry-21--sequential-sprints-advance-on-evidence)
 - [Entry 22 — Trace parser fixes before choosing the compatible stack](#entry-22--trace-parser-fixes-before-choosing-the-compatible-stack)
 - [Entry 23 — Close the first sprint before entering the decision gate](#entry-23--close-the-first-sprint-before-entering-the-decision-gate)
+- [Entry 30 — Checking whether the Render keep-alive actually runs](#entry-30--checking-whether-the-render-keep-alive-actually-runs)
 
 ---
 
@@ -1404,3 +1405,15 @@ The owner reported that the crossfade still looked abrupt. Inspection found the 
 **Files touched:** `app/static/story.css`, `app/static/story.js`, and this entry.
 
 The owner asked to reduce the double-image overlap while preserving a gradual, gap-free handoff. Shortened both headline and artwork opacity transitions from 1.5 seconds to 1.1 seconds, keeping the shared ease-in-out curve and same-frame activation. Keep outgoing layers for 1.2 seconds, just beyond the CSS fade.
+
+## Entry 30 — Checking whether the Render keep-alive actually runs
+
+On 2026-11-28 the public homepage returned HTTP 200 with an API Docs link in the navigation. GitHub main served the homepage at `/` and included the link in `app/static/index.html`. Remove that anchor to keep the navigation focused on the product. Developers can still open the existing `/docs` route directly.
+
+The workflow declares a ten-minute interval. Checking the GitHub Actions API for `actions/workflows/keep_alive.yml/runs?per_page=8` showed gaps of more than eight hours. For example, the runs at 10:56 and 19:48 UTC on November 27 were almost nine hours apart. Render's free web service can sleep after 15 minutes without inbound traffic. GitHub documents that scheduled jobs may be delayed or dropped, especially at the start of the hour. See the [earlier run](https://github.com/Protagonist01/url-shortener/actions/runs/45986358571), the [later run](https://github.com/Protagonist01/url-shortener/actions/runs/46059257977), the [GitHub schedule docs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule), and the [Render free-tier docs](https://render.com/docs/free).
+
+The old command timed out at 30 seconds and ran a successful `echo` after any curl error. A green job could therefore cover a failed request. Offset the schedule to minutes 3, 13, 23, 33, 43 and 53 while keeping the ten-minute interval. Give a single request up to 75 seconds because Render reports a cold start of about one minute. Require an HTTP 200 and the app's JSON health marker, then record the HTTP status and elapsed time in the job log. Changing the minute offset can avoid the top of the hour. The scheduler still has no delivery guarantee.
+
+The previous incident on November 15 showed that database hostname resolution could fail during migrations before Uvicorn starts. An HTTP ping can wake a healthy service. A startup failure still needs the underlying database problem fixed. On November 28, the public `/health` endpoint returned the expected JSON in 0.89 seconds. That single request verifies that the app was responding at the time. A separately configured cron job and the Render startup events for the latest slowdown still need to be identified.
+
+To verify locally, use FastAPI's TestClient to request `/`, `/docs` and `/health` with loopback test configuration. All three returned 200, the homepage contained no docs link, and Swagger still rendered at its direct path. Run the workflow's Bash step against a local HTTP fixture by substituting its URL for the public target. A 200 with `{"status":"ok"}` passed. A redirect, a 503, a 200 HTML loading page, an unhealthy response and a closed port all failed the step. These edits add no request-time database work and retain the previous number of scheduled ping attempts. Live scheduler delivery under the new offset remains unverified.
